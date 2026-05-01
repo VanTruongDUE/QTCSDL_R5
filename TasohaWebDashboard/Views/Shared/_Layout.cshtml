@@ -1,0 +1,68 @@
+@using TasohaWebDashboard.Core
+@{
+    var username = Context.Session.GetString(WebSessionKeys.Username);
+    var role = Context.Session.GetString(WebSessionKeys.Role);
+    var isLoggedIn = !string.IsNullOrWhiteSpace(username);
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+    string IsActive(string targetController, string? targetAction = null)
+    {
+        var controllerMatch = string.Equals(controller, targetController, StringComparison.OrdinalIgnoreCase);
+        var actionMatch = string.IsNullOrWhiteSpace(targetAction) || string.Equals(action, targetAction, StringComparison.OrdinalIgnoreCase);
+        return controllerMatch && actionMatch ? "active" : string.Empty;
+    }
+    var dashboardActive = IsActive("Dashboard");
+    var productActive = IsActive("Product", "Index");
+    var topSellingActive = IsActive("Product", "TopSelling");
+    var reportActive = IsActive("Report");
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - TASOHA Coffee Dashboard</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="@(isLoggedIn ? "app-shell" : "login-shell")">
+    <header class="topbar">
+        <nav class="navbar navbar-expand-lg navbar-dark tasoha-navbar">
+            <div class="container-fluid px-4 px-lg-5">
+                <a class="navbar-brand brand-mark" asp-controller="Dashboard" asp-action="Index">
+                    <span class="brand-icon">☕</span>
+                    <span>
+                        <span class="brand-title">TASOHA COFFEE</span>
+                        <small class="brand-subtitle">Dashboard</small>
+                    </span>
+                </a>
+
+                @if (isLoggedIn)
+                {
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                    <div class="collapse navbar-collapse" id="mainNavbar">
+                        <div class="navbar-nav ms-auto align-items-lg-center gap-lg-1 mt-3 mt-lg-0">
+                            <a class="nav-link @dashboardActive" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+                            <a class="nav-link @productActive" asp-controller="Product" asp-action="Index">Sản phẩm</a>
+                            <a class="nav-link @topSellingActive" asp-controller="Product" asp-action="TopSelling">Top bán chạy</a>
+                            <a class="nav-link @reportActive" asp-controller="Report" asp-action="BusinessReport">Báo cáo</a>
+                            <span class="nav-user d-none d-xl-inline-flex">@username · @role</span>
+                            <a class="btn btn-logout ms-lg-2" asp-controller="Auth" asp-action="Logout">Đăng xuất</a>
+                        </div>
+                    </div>
+                }
+            </div>
+        </nav>
+    </header>
+
+    <main class="page-container">
+        @RenderBody()
+    </main>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

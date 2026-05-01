@@ -1,0 +1,50 @@
+@model IEnumerable<ProductViewModel>
+@{
+    ViewData["Title"] = "Sản phẩm";
+    var products = Model?.ToList() ?? new List<ProductViewModel>();
+}
+
+<section class="mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3">
+        <div>
+            <h1 class="page-title">Danh sách sản phẩm</h1>
+            <p class="page-subtitle mb-0">Theo dõi menu và đơn giá hiện có của TASOHA Coffee.</p>
+        </div>
+        <a asp-controller="Product" asp-action="TopSelling" class="btn btn-outline-coffee">Xem top bán chạy</a>
+    </div>
+</section>
+
+<div class="table-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th style="width: 18%;">Mã sản phẩm</th>
+                    <th>Tên sản phẩm</th>
+                    <th class="text-end" style="width: 22%;">Đơn giá</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (!products.Any())
+            {
+                <tr>
+                    <td colspan="3">
+                        <div class="empty-state">Chưa có sản phẩm nào.</div>
+                    </td>
+                </tr>
+            }
+            else
+            {
+                foreach (var item in products)
+                {
+                    <tr>
+                        <td><span class="badge text-bg-light border">@item.MaSP</span></td>
+                        <td class="fw-semibold">@item.TenSP</td>
+                        <td class="text-end money">@item.DonGia.ToString("N0") VNĐ</td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,304 @@
+@model IEnumerable<TasohaWebDashboard.Models.TopProductViewModel>
+@using System.Globalization
+
+@{
+    ViewData["Title"] = "Top sản phẩm bán chạy";
+
+    var topN = 10;
+
+    if (ViewBag.TopN != null)
+    {
+        int.TryParse(ViewBag.TopN.ToString(), out topN);
+        if (topN <= 0)
+        {
+            topN = 10;
+        }
+    }
+}
+
+<style>
+    .page-hero {
+        margin-bottom: 28px;
+    }
+
+    .page-title {
+        font-size: 42px;
+        font-weight: 800;
+        color: #1f2937;
+        margin-bottom: 8px;
+        letter-spacing: -0.5px;
+    }
+
+    .page-subtitle {
+        color: #6b7280;
+        font-size: 17px;
+        margin-bottom: 0;
+    }
+
+    .filter-card {
+        background: #fffaf3;
+        border: 1px solid #eadfd2;
+        border-radius: 20px;
+        padding: 22px 24px;
+        box-shadow: 0 12px 30px rgba(62, 39, 35, 0.08);
+        margin-bottom: 26px;
+    }
+
+    .filter-form {
+        display: flex;
+        align-items: end;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .filter-label {
+        font-weight: 700;
+        color: #3e2723;
+        font-size: 14px;
+    }
+
+    .filter-input {
+        width: 160px;
+        border: 1px solid #d8c8b7;
+        border-radius: 12px;
+        padding: 10px 14px;
+        font-size: 15px;
+        outline: none;
+        background: #ffffff;
+    }
+
+    .filter-input:focus {
+        border-color: #8d6e63;
+        box-shadow: 0 0 0 4px rgba(141, 110, 99, 0.12);
+    }
+
+    .btn-coffee {
+        border: none;
+        background: #5d4037;
+        color: #ffffff;
+        padding: 11px 18px;
+        border-radius: 12px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: all 0.2s ease;
+        cursor: pointer;
+    }
+
+    .btn-coffee:hover {
+        background: #3e2723;
+        color: #ffffff;
+        transform: translateY(-1px);
+    }
+
+    .table-card {
+        background: #ffffff;
+        border: 1px solid #eadfd2;
+        border-radius: 22px;
+        overflow: hidden;
+        box-shadow: 0 16px 38px rgba(62, 39, 35, 0.10);
+    }
+
+    .top-selling-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        margin: 0;
+    }
+
+    .top-selling-table thead th {
+        background: #56362f;
+        color: #ffffff;
+        font-weight: 800;
+        font-size: 15px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 20px 22px;
+        border: none;
+        white-space: nowrap;
+    }
+
+    .top-selling-table tbody td {
+        padding: 20px 22px;
+        border-bottom: 1px solid #eee4d9;
+        vertical-align: middle;
+        color: #1f2937;
+        font-size: 16px;
+        background: #ffffff;
+    }
+
+    .top-selling-table tbody tr:nth-child(1) td {
+        background: #f3ece3;
+    }
+
+    .top-selling-table tbody tr:hover td {
+        background: #fff8ef;
+    }
+
+    .top-selling-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .rank-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 48px;
+        height: 38px;
+        padding: 0 12px;
+        border-radius: 999px;
+        background: #fff7ef;
+        border: 1px solid #ead8c7;
+        color: #4e342e;
+        font-weight: 800;
+        font-size: 16px;
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: "tnum";
+    }
+
+    .product-code-badge {
+        display: inline-block;
+        min-width: 112px;
+        text-align: center;
+        padding: 7px 12px;
+        border-radius: 9px;
+        background: #f8fafc;
+        border: 1px solid #dde3ea;
+        color: #1f2937;
+        font-weight: 700;
+        font-size: 14px;
+        letter-spacing: 0.3px;
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: "tnum";
+    }
+
+    .product-name {
+        font-weight: 650;
+        color: #111827;
+    }
+
+    .price-cell {
+        text-align: right;
+        font-weight: 650;
+        color: #4e342e;
+        font-size: 16px;
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: "tnum";
+        white-space: nowrap;
+    }
+
+    .quantity-cell {
+        text-align: right;
+        font-weight: 750;
+        color: #1f2937;
+        font-size: 16px;
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: "tnum";
+        white-space: nowrap;
+    }
+
+    .empty-state {
+        background: #fffaf3;
+        border: 1px dashed #d7c3ae;
+        border-radius: 18px;
+        padding: 36px;
+        text-align: center;
+        color: #6b7280;
+        font-size: 17px;
+    }
+
+    @@media (max-width: 768px) {
+        .page-title {
+            font-size: 32px;
+        }
+
+        .table-card {
+            overflow-x: auto;
+        }
+
+        .top-selling-table {
+            min-width: 850px;
+        }
+    }
+</style>
+
+<section class="page-hero">
+    <h1 class="page-title">Top sản phẩm bán chạy</h1>
+    <p class="page-subtitle">
+        Thống kê các sản phẩm có số lượng bán cao nhất trong hệ thống TASOHA Coffee.
+    </p>
+</section>
+
+<section class="filter-card">
+    <form asp-controller="Product" asp-action="TopSelling" method="get" class="filter-form">
+        <div class="filter-group">
+            <label for="topN" class="filter-label">Số sản phẩm muốn xem</label>
+            <input 
+                id="topN"
+                name="topN"
+                type="number"
+                min="1"
+                max="100"
+                value="@topN"
+                class="filter-input" />
+        </div>
+
+        <button type="submit" class="btn-coffee">
+            Xem top bán chạy
+        </button>
+    </form>
+</section>
+
+@if (Model == null || !Model.Any())
+{
+    <div class="empty-state">
+        Chưa có dữ liệu bán hàng để hiển thị.
+    </div>
+}
+else
+{
+    <section class="table-card">
+        <table class="top-selling-table">
+            <thead>
+                <tr>
+                    <th style="width: 12%;">Xếp hạng</th>
+                    <th style="width: 18%;">Mã SP</th>
+                    <th>Tên sản phẩm</th>
+                    <th class="text-end" style="width: 18%;">Đơn giá</th>
+                    <th class="text-end" style="width: 18%;">Tổng số lượng</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>
+                            <span class="rank-badge">#@item.XepHang</span>
+                        </td>
+
+                        <td>
+                            <span class="product-code-badge">@item.MaSP</span>
+                        </td>
+
+                        <td class="product-name">
+                            @item.TenSP
+                        </td>
+
+                        <td class="price-cell">
+                            @string.Format(CultureInfo.InvariantCulture, "{0:N0}", item.DonGia) VNĐ
+                        </td>
+
+                        <td class="quantity-cell">
+                            @string.Format(CultureInfo.InvariantCulture, "{0:N0}", item.TongSoLuong)
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+}

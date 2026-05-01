@@ -1,0 +1,478 @@
+@model DashboardViewModel
+@using System.Globalization
+@using System.Text.Json
+
+@{
+    ViewData["Title"] = "Dashboard";
+    var vi = new CultureInfo("vi-VN");
+    var chartLabels = Model.RevenueChartData.Select(item => item.Ngay.ToString("dd/MM", vi)).ToList();
+    var doanhThuData = Model.RevenueChartData.Select(item => item.DoanhThu).ToList();
+    var chiPhiData = Model.RevenueChartData.Select(item => item.ChiPhi).ToList();
+    var loiNhuanData = Model.RevenueChartData.Select(item => item.LoiNhuan).ToList();
+    var topProductLabels = Model.TopProducts.Select(item => item.TenSP).ToList();
+    var topProductQuantityData = Model.TopProducts.Select(item => item.TongSoLuong).ToList();
+}
+
+<style>
+    .dashboard-filter-card,
+    .analytics-card,
+    .recent-card {
+        background: rgba(255, 255, 255, 0.94);
+        border: 1px solid rgba(231, 221, 210, 0.95);
+        border-radius: 22px;
+        box-shadow: 0 16px 38px rgba(62, 39, 35, 0.08);
+    }
+
+    .dashboard-filter-card {
+        padding: 1.25rem;
+    }
+
+    .dashboard-filter-form {
+        display: flex;
+        align-items: end;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .dashboard-filter-form .form-label {
+        color: var(--coffee-800);
+        font-weight: 800;
+        margin-bottom: 0.35rem;
+    }
+
+    .analytics-card {
+        padding: 1.25rem;
+        min-height: 390px;
+    }
+
+    .analytics-card-title {
+        font-size: 1.15rem;
+        font-weight: 850;
+        color: var(--ink);
+        margin-bottom: 0.25rem;
+    }
+
+    .analytics-card-subtitle {
+        color: var(--muted);
+        font-size: 0.95rem;
+        margin-bottom: 1rem;
+    }
+
+    .chart-wrap {
+        position: relative;
+        height: 300px;
+    }
+
+    .recent-card {
+        overflow: hidden;
+    }
+
+    .recent-card-header {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        align-items: center;
+        padding: 1.2rem 1.25rem;
+        border-bottom: 1px solid var(--line);
+        background: #fffaf3;
+    }
+
+    .recent-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .recent-table th {
+        color: #fff;
+        background: var(--coffee-800);
+        padding: 0.9rem 1rem;
+        font-size: 0.82rem;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .recent-table td {
+        padding: 0.9rem 1rem;
+        border-bottom: 1px solid #efe7de;
+        vertical-align: middle;
+    }
+
+    .recent-table tbody tr:hover td {
+        background: #fff8ef;
+    }
+
+    .money-soft,
+    .number-soft {
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: "tnum";
+        white-space: nowrap;
+        font-weight: 750;
+        color: var(--coffee-900);
+    }
+
+    .invoice-code {
+        display: inline-block;
+        padding: 0.35rem 0.65rem;
+        border-radius: 9px;
+        border: 1px solid #e1d6c8;
+        background: #f8fafc;
+        font-weight: 800;
+        color: var(--ink);
+        font-size: 0.88rem;
+    }
+
+    .empty-dashboard-state {
+        padding: 2rem;
+        text-align: center;
+        color: var(--muted);
+        background: #fffaf3;
+        border: 1px dashed #d7c3ae;
+        border-radius: 18px;
+    }
+
+    @@media (max-width: 991.98px) {
+        .chart-wrap { height: 260px; }
+        .recent-card { overflow-x: auto; }
+        .recent-table { min-width: 760px; }
+    }
+</style>
+
+<section class="mb-4 mb-lg-5">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3">
+        <div>
+            <h1 class="page-title">Dashboard</h1>
+            <p class="page-subtitle mb-0">Xin chào <strong>@Model.Username</strong> · Vai trò: <strong>@Model.Role</strong></p>
+            <p class="text-muted mt-2 mb-0">Theo dõi nhanh tình hình sản phẩm, hóa đơn, nhập hàng và hiệu quả kinh doanh của TASOHA Coffee.</p>
+        </div>
+        <div class="d-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill bg-white border shadow-sm text-muted">
+            <span>☕</span>
+            <span>Quản lý tổng quan TASOHA Coffee</span>
+        </div>
+    </div>
+</section>
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-warning rounded-4 border-0 shadow-sm mb-4">
+        @TempData["ErrorMessage"]
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-warning rounded-4 border-0 shadow-sm mb-4">
+        @Model.ErrorMessage
+    </div>
+}
+
+<div class="row g-4 mb-4 mb-lg-5">
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card h-100">
+            <div class="stat-topline">
+                <div>
+                    <div class="stat-title">Tổng sản phẩm</div>
+                    <div class="stat-value">@Model.TotalProducts.ToString("N0", CultureInfo.InvariantCulture)</div>
+                </div>
+                <div class="stat-icon">☕</div>
+            </div>
+            <div class="stat-note">Số món đang có trong menu</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card h-100">
+            <div class="stat-topline">
+                <div>
+                    <div class="stat-title">Tổng hóa đơn</div>
+                    <div class="stat-value">@Model.TotalInvoices.ToString("N0", CultureInfo.InvariantCulture)</div>
+                </div>
+                <div class="stat-icon">🧾</div>
+            </div>
+            <div class="stat-note">Giao dịch bán hàng đã ghi nhận</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card h-100">
+            <div class="stat-topline">
+                <div>
+                    <div class="stat-title">Tổng phiếu nhập</div>
+                    <div class="stat-value">@Model.TotalPurchaseOrders.ToString("N0", CultureInfo.InvariantCulture)</div>
+                </div>
+                <div class="stat-icon">📦</div>
+            </div>
+            <div class="stat-note">Lịch sử nhập nguyên liệu</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card h-100">
+            <div class="stat-topline">
+                <div>
+                    <div class="stat-title">Tổng nhà cung cấp</div>
+                    <div class="stat-value">@Model.TotalSuppliers.ToString("N0", CultureInfo.InvariantCulture)</div>
+                </div>
+                <div class="stat-icon">🏪</div>
+            </div>
+            <div class="stat-note">Đối tác cung ứng đang theo dõi</div>
+        </div>
+    </div>
+</div>
+
+<section class="dashboard-filter-card mb-4">
+    <form asp-controller="Dashboard" asp-action="Index" method="get" class="dashboard-filter-form">
+        <div>
+            <label for="tuNgay" class="form-label">Từ ngày</label>
+            <input id="tuNgay" name="tuNgay" type="date" class="form-control" value="@Model.TuNgay.ToString("yyyy-MM-dd")" />
+        </div>
+        <div>
+            <label for="denNgay" class="form-label">Đến ngày</label>
+            <input id="denNgay" name="denNgay" type="date" class="form-control" value="@Model.DenNgay.ToString("yyyy-MM-dd")" />
+        </div>
+        <button type="submit" class="btn btn-coffee">Xem dashboard</button>
+        <span class="text-muted small">Mặc định hiển thị 7 ngày gần nhất.</span>
+    </form>
+</section>
+
+<div class="row g-4 mb-4">
+    <div class="col-xl-7">
+        <section class="analytics-card h-100">
+            <div class="analytics-card-title">Doanh thu - Chi phí - Lợi nhuận</div>
+            <p class="analytics-card-subtitle">Biến động kinh doanh theo ngày trong khoảng thời gian đã chọn.</p>
+            @if (Model.RevenueChartData.Any())
+            {
+                <div class="chart-wrap">
+                    <canvas id="revenueChart"></canvas>
+                </div>
+            }
+            else
+            {
+                <div class="empty-dashboard-state">Chưa có dữ liệu doanh thu/chi phí trong khoảng ngày này.</div>
+            }
+        </section>
+    </div>
+
+    <div class="col-xl-5">
+        <section class="analytics-card h-100">
+            <div class="analytics-card-title">Top 5 sản phẩm bán chạy</div>
+            <p class="analytics-card-subtitle">Sản phẩm có tổng số lượng bán cao nhất.</p>
+            @if (Model.TopProducts.Any())
+            {
+                <div class="chart-wrap">
+                    <canvas id="topProductChart"></canvas>
+                </div>
+            }
+            else
+            {
+                <div class="empty-dashboard-state">Chưa có dữ liệu bán hàng để hiển thị top sản phẩm.</div>
+            }
+        </section>
+    </div>
+</div>
+
+<section class="recent-card mb-4">
+    <div class="recent-card-header">
+        <div>
+            <div class="analytics-card-title mb-1">Hóa đơn gần đây</div>
+            <p class="analytics-card-subtitle mb-0">10 hóa đơn mới nhất được ghi nhận trong hệ thống.</p>
+        </div>
+        <a class="btn btn-outline-coffee" asp-controller="Report" asp-action="BusinessReport">Xem báo cáo</a>
+    </div>
+
+    @if (Model.RecentInvoices.Any())
+    {
+        <table class="recent-table">
+            <thead>
+                <tr>
+                    <th>Mã hóa đơn</th>
+                    <th>Ngày bán</th>
+                    <th>Phương thức</th>
+                    <th class="text-end">Chiết khấu</th>
+                    <th>Mã NV</th>
+                    <th class="text-end">Tổng tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.RecentInvoices)
+                {
+                    <tr>
+                        <td><span class="invoice-code">@item.MaHD</span></td>
+                        <td>@item.NgayBan.ToString("dd/MM/yyyy", vi)</td>
+                        <td>@item.PTThanhToan</td>
+                        <td class="text-end number-soft">@item.ChietKhau.ToString("N2", CultureInfo.InvariantCulture)%</td>
+                        <td>@item.MaNV</td>
+                        <td class="text-end money-soft">@item.TongTien.ToString("N0", CultureInfo.InvariantCulture) VNĐ</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <div class="empty-dashboard-state m-3">Chưa có hóa đơn gần đây.</div>
+    }
+</section>
+
+<div class="d-flex align-items-center justify-content-between mb-3 mt-5">
+    <div>
+        <h2 class="h4 fw-bold mb-1">Chức năng nhanh</h2>
+        <p class="text-muted mb-0">Truy cập nhanh các màn hình quản lý và báo cáo trên web.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <a class="quick-link h-100" asp-controller="Product" asp-action="Index">
+            <div class="quick-icon">📋</div>
+            <div class="quick-title">Danh sách sản phẩm</div>
+            <p class="quick-desc">Xem toàn bộ sản phẩm hiện có, đơn giá và mã sản phẩm.</p>
+            <span class="quick-cta">Truy cập →</span>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a class="quick-link h-100" asp-controller="Product" asp-action="TopSelling">
+            <div class="quick-icon">🏆</div>
+            <div class="quick-title">Top bán chạy</div>
+            <p class="quick-desc">Thống kê những sản phẩm có số lượng bán ra cao nhất.</p>
+            <span class="quick-cta">Truy cập →</span>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a class="quick-link h-100" asp-controller="Report" asp-action="BusinessReport">
+            <div class="quick-icon">📈</div>
+            <div class="quick-title">Báo cáo kinh doanh</div>
+            <p class="quick-desc">Theo dõi doanh thu, chi phí, lợi nhuận theo khoảng ngày.</p>
+            <span class="quick-cta">Truy cập →</span>
+        </a>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const chartLabels = @Html.Raw(JsonSerializer.Serialize(chartLabels));
+        const doanhThuData = @Html.Raw(JsonSerializer.Serialize(doanhThuData));
+        const chiPhiData = @Html.Raw(JsonSerializer.Serialize(chiPhiData));
+        const loiNhuanData = @Html.Raw(JsonSerializer.Serialize(loiNhuanData));
+        const topProductLabels = @Html.Raw(JsonSerializer.Serialize(topProductLabels));
+        const topProductQuantityData = @Html.Raw(JsonSerializer.Serialize(topProductQuantityData));
+
+        const moneyFormatter = new Intl.NumberFormat('en-US');
+
+        const revenueCanvas = document.getElementById('revenueChart');
+        if (revenueCanvas) {
+            new Chart(revenueCanvas, {
+                type: 'line',
+                data: {
+                    labels: chartLabels,
+                    datasets: [
+                        {
+                            label: 'Doanh thu',
+                            data: doanhThuData,
+                            borderColor: '#5D4037',
+                            backgroundColor: 'rgba(93, 64, 55, 0.12)',
+                            borderWidth: 3,
+                            tension: 0.35,
+                            fill: true,
+                            pointRadius: 3
+                        },
+                        {
+                            label: 'Chi phí',
+                            data: chiPhiData,
+                            borderColor: '#B45309',
+                            backgroundColor: 'rgba(180, 83, 9, 0.10)',
+                            borderWidth: 3,
+                            tension: 0.35,
+                            fill: false,
+                            pointRadius: 3
+                        },
+                        {
+                            label: 'Lợi nhuận',
+                            data: loiNhuanData,
+                            borderColor: '#15803D',
+                            backgroundColor: 'rgba(21, 128, 61, 0.10)',
+                            borderWidth: 3,
+                            tension: 0.35,
+                            fill: false,
+                            pointRadius: 3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.dataset.label}: ${moneyFormatter.format(context.parsed.y)} VNĐ`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: {
+                                callback: function(value) {
+                                    return moneyFormatter.format(value);
+                                }
+                            },
+                            grid: { color: 'rgba(93, 64, 55, 0.08)' }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        const topProductCanvas = document.getElementById('topProductChart');
+        if (topProductCanvas) {
+            new Chart(topProductCanvas, {
+                type: 'bar',
+                data: {
+                    labels: topProductLabels,
+                    datasets: [
+                        {
+                            label: 'Tổng số lượng',
+                            data: topProductQuantityData,
+                            backgroundColor: '#D7A86E',
+                            borderColor: '#8D6E63',
+                            borderWidth: 1,
+                            borderRadius: 10
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `Số lượng: ${moneyFormatter.format(context.parsed.y)}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: {
+                                callback: function(value) {
+                                    return moneyFormatter.format(value);
+                                }
+                            },
+                            grid: { color: 'rgba(93, 64, 55, 0.08)' }
+                        },
+                        x: {
+                            ticks: { maxRotation: 45, minRotation: 0 },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+}

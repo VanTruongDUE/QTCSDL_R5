@@ -1,0 +1,111 @@
+@model BusinessReportViewModel
+@{
+    ViewData["Title"] = "Báo cáo kinh doanh";
+    string GetStatusClass(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return "badge-neutral";
+        var normalized = value.Trim().ToLowerInvariant();
+        if (normalized.Contains("lãi") || normalized.Contains("lai")) return "badge-profit";
+        if (normalized.Contains("lỗ") || normalized.Contains("lo")) return "badge-loss";
+        if (normalized.Contains("hòa") || normalized.Contains("hoa")) return "badge-breakeven";
+        return "badge-neutral";
+    }
+}
+
+<section class="mb-4">
+    <div>
+        <h1 class="page-title">Báo cáo kinh doanh</h1>
+        <p class="page-subtitle mb-0">Tổng hợp doanh thu, chi phí và lợi nhuận theo khoảng ngày.</p>
+    </div>
+</section>
+
+<div class="tasoha-card p-4 mb-4">
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-4 col-lg-3">
+            <label class="form-label fw-semibold">Từ ngày</label>
+            <input asp-for="NgayBatDau" type="date" class="form-control" />
+        </div>
+        <div class="col-md-4 col-lg-3">
+            <label class="form-label fw-semibold">Đến ngày</label>
+            <input asp-for="NgayKetThuc" type="date" class="form-control" />
+        </div>
+        <div class="col-md-4 col-lg-3">
+            <button type="submit" class="btn btn-coffee w-100">Xem báo cáo</button>
+        </div>
+    </form>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-danger rounded-4 border-0 shadow-sm">@Model.ErrorMessage</div>
+}
+
+@if (Model.HasResult)
+{
+    <div class="row g-4 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card h-100">
+                <div class="stat-topline">
+                    <div>
+                        <div class="stat-title">Doanh thu</div>
+                        <div class="stat-value">@Model.DoanhThu.ToString("N0")</div>
+                    </div>
+                    <div class="stat-icon">💰</div>
+                </div>
+                <div class="stat-note">VNĐ</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card h-100">
+                <div class="stat-topline">
+                    <div>
+                        <div class="stat-title">Chi phí</div>
+                        <div class="stat-value">@Model.ChiPhi.ToString("N0")</div>
+                    </div>
+                    <div class="stat-icon">📦</div>
+                </div>
+                <div class="stat-note">VNĐ</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card h-100">
+                <div class="stat-topline">
+                    <div>
+                        <div class="stat-title">Lợi nhuận</div>
+                        <div class="stat-value">@Model.LoiNhuan.ToString("N0")</div>
+                    </div>
+                    <div class="stat-icon">📈</div>
+                </div>
+                <div class="stat-note">VNĐ</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card h-100">
+                <div class="stat-topline">
+                    <div>
+                        <div class="stat-title">Tỷ suất lợi nhuận</div>
+                        <div class="stat-value">@Model.PhanTramLoiNhuan.ToString("N2")%</div>
+                    </div>
+                    <div class="stat-icon">%</div>
+                </div>
+                <div class="stat-note">Lợi nhuận / Doanh thu</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="report-summary-card">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+                <div class="text-muted fw-semibold mb-1">Tổng kết kinh doanh</div>
+                <div class="h4 fw-bold mb-0">@Model.NgayBatDau.ToString("dd/MM/yyyy") - @Model.NgayKetThuc.ToString("dd/MM/yyyy")</div>
+            </div>
+            <span class="badge-status @GetStatusClass(Model.TongKet)">@Model.TongKet</span>
+        </div>
+    </div>
+}
+else if (string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="empty-state tasoha-card">
+        Chọn khoảng ngày và bấm <strong>Xem báo cáo</strong> để xem kết quả kinh doanh.
+    </div>
+}
