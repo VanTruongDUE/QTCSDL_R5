@@ -1,6 +1,5 @@
 using System;
 using System.Drawing;
-using System.Globalization;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
 using TasohaDesktopApp.Core;
@@ -29,90 +28,321 @@ namespace TasohaDesktopApp.Forms.Purchase
         {
             _purchaseService = new PurchaseService();
             var workingArea = Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, 1600, 900);
-            var formWidth = Math.Min(workingArea.Width - 80, Math.Max(1180, (int)(workingArea.Width * 0.7)));
-            var formHeight = Math.Min(workingArea.Height - 80, Math.Max(900, (int)(workingArea.Height * 0.82)));
+            var formWidth = Math.Min(workingArea.Width - 80, Math.Max(1180, (int)(workingArea.Width * 0.72)));
+            var formHeight = Math.Min(workingArea.Height - 80, Math.Max(860, (int)(workingArea.Height * 0.84)));
 
             Font = new Font("Segoe UI", 10F, FontStyle.Regular, GraphicsUnit.Point);
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Nhập nguyên liệu";
             ClientSize = new Size(formWidth, formHeight);
-            MinimumSize = new Size(1180, 900);
+            MinimumSize = new Size(1180, 860);
+            BackColor = ColorTranslator.FromHtml("#F5EFE6");
 
-            _maPNTextBox = new TextBox
-            {
-                Dock = DockStyle.Fill,
-                ReadOnly = true,
-            };
+            _maPNTextBox = CreateTextBox(true);
             _ngayNhapPicker = new DateTimePicker
             {
                 Dock = DockStyle.Fill,
-                Format = DateTimePickerFormat.Short,
+                Format = DateTimePickerFormat.Custom,
+                CustomFormat = "dd/MM/yyyy",
                 Value = DateTime.Today,
+                Margin = new Padding(0)
             };
-            _maNCCComboBox = new ComboBox
-            {
-                Dock = DockStyle.Fill,
-                DropDownStyle = ComboBoxStyle.DropDownList,
-            };
-            _maNVTextBox = new TextBox { Dock = DockStyle.Fill };
-            _paymentComboBox = new ComboBox
-            {
-                Dock = DockStyle.Fill,
-                DropDownStyle = ComboBoxStyle.DropDownList,
-            };
+            _maNCCComboBox = CreateComboBox();
+            _maNVTextBox = CreateTextBox();
+            _paymentComboBox = CreateComboBox();
             _paymentComboBox.Items.AddRange(new object[] { "Tiền mặt", "Chuyển khoản" });
             _paymentComboBox.SelectedIndex = 0;
 
-            _thueGTGTTextBox = new TextBox { Dock = DockStyle.Fill, Text = "0" };
-            _chietKhauTextBox = new TextBox { Dock = DockStyle.Fill, Text = "0" };
-            _maNLComboBox = new ComboBox
-            {
-                Dock = DockStyle.Fill,
-                DropDownStyle = ComboBoxStyle.DropDownList,
-            };
-            _soLuongTextBox = new TextBox { Dock = DockStyle.Fill };
+            _thueGTGTTextBox = CreateTextBox();
+            _thueGTGTTextBox.Text = "0";
+            _chietKhauTextBox = CreateTextBox();
+            _chietKhauTextBox.Text = "0";
+            _maNLComboBox = CreateComboBox();
+            _soLuongTextBox = CreateTextBox();
 
-            _createPurchaseOrderButton = new Button
-            {
-                AutoSize = true,
-                Text = "Tạo PN / Lấy mã PN",
-                Width = 170,
-                Anchor = AnchorStyles.Right,
-            };
-            _createPurchaseOrderButton.Click += CreatePurchaseOrderButton_Click;
-
+            _createPurchaseOrderButton = CreateActionButton("Tạo phiếu nhập", CreatePurchaseOrderButton_Click, "#5D4037", Color.White);
             _purchaseDetailsGrid = CreateGrid();
             _totalLabel = new Label
             {
-                AutoSize = true,
                 Dock = DockStyle.Fill,
-                Font = new Font("Segoe UI", 11F, FontStyle.Bold, GraphicsUnit.Point),
-                Text = "Tổng tiền: 0 VNĐ",
+                Font = new Font("Segoe UI", 18F, FontStyle.Bold, GraphicsUnit.Point),
+                ForeColor = ColorTranslator.FromHtml("#3E2723"),
+                Text = "Tổng tiền phiếu nhập: 0 VNĐ",
                 TextAlign = ContentAlignment.MiddleLeft,
+                Margin = new Padding(0)
             };
 
-            var rootLayout = new TableLayoutPanel
-            {
-                ColumnCount = 1,
-                Dock = DockStyle.Fill,
-                Padding = new Padding(16),
-            };
-            rootLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 70F));
-            rootLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 460F));
-            rootLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            rootLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 80F));
-
-            rootLayout.Controls.Add(CreateTitleLabel("NHẬP NGUYÊN LIỆU"), 0, 0);
-            rootLayout.Controls.Add(CreateTopSection(), 0, 1);
-            rootLayout.Controls.Add(_purchaseDetailsGrid, 0, 2);
-            rootLayout.Controls.Add(CreateBottomSection(), 0, 3);
-
-            Controls.Add(rootLayout);
-            UiTheme.ApplyFormTheme(this, "Nhập nguyên liệu");
-            UiTheme.StyleMoneyLabel(_totalLabel);
+            InitializeLayout();
 
             Load += PurchaseForm_Load;
             Shown += PurchaseForm_Shown;
+        }
+
+        private void InitializeLayout()
+        {
+            var rootLayout = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 5,
+                BackColor = ColorTranslator.FromHtml("#F5EFE6"),
+                Padding = new Padding(18)
+            };
+            rootLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 122F));
+            rootLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 270F));
+            rootLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 132F));
+            rootLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            rootLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 98F));
+
+            rootLayout.Controls.Add(CreateHeader(), 0, 0);
+            rootLayout.Controls.Add(CreatePurchaseInfoSection(), 0, 1);
+            rootLayout.Controls.Add(CreateDetailSection(), 0, 2);
+            rootLayout.Controls.Add(CreateGridSection(), 0, 3);
+            rootLayout.Controls.Add(CreateBottomSection(), 0, 4);
+
+            Controls.Add(rootLayout);
+        }
+
+        private Control CreateHeader()
+        {
+            var panel = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = ColorTranslator.FromHtml("#5D4037"),
+                Padding = new Padding(24, 14, 24, 12),
+                Margin = new Padding(0, 0, 0, 12)
+            };
+
+            var layout = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 2,
+                BackColor = Color.Transparent
+            };
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42F));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 24F));
+
+            layout.Controls.Add(new Label
+            {
+                Dock = DockStyle.Fill,
+                Text = "NHẬP NGUYÊN LIỆU",
+                Font = new Font("Segoe UI", 19F, FontStyle.Bold, GraphicsUnit.Point),
+                ForeColor = Color.White,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Margin = new Padding(0)
+            }, 0, 0);
+
+            layout.Controls.Add(new Label
+            {
+                Dock = DockStyle.Fill,
+                Text = "Lập phiếu nhập nguyên liệu từ nhà cung cấp",
+                Font = new Font("Segoe UI", 10F, FontStyle.Regular, GraphicsUnit.Point),
+                ForeColor = ColorTranslator.FromHtml("#F5EFE6"),
+                TextAlign = ContentAlignment.TopLeft,
+                Margin = new Padding(0, 2, 0, 0)
+            }, 0, 1);
+
+            panel.Controls.Add(layout);
+            return panel;
+        }
+
+        private Control CreatePurchaseInfoSection()
+        {
+            var panel = CreateCardPanel(new Padding(18));
+
+            var root = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 2,
+                BackColor = Color.Transparent
+            };
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 34F));
+            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+
+            root.Controls.Add(CreateSectionTitle("1. Thông tin phiếu nhập"), 0, 0);
+
+            var content = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 4,
+                RowCount = 5,
+                BackColor = Color.Transparent,
+                Padding = new Padding(0, 6, 0, 0)
+            };
+            content.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 150F));
+            content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            content.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 172F));
+            content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            for (var i = 0; i < 4; i++)
+            {
+                content.RowStyles.Add(new RowStyle(SizeType.Absolute, 42F));
+            }
+            content.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));
+
+            content.Controls.Add(CreateFieldLabel("Mã phiếu nhập"), 0, 0);
+            content.Controls.Add(_maPNTextBox, 1, 0);
+            content.Controls.Add(CreateFieldLabel("Ngày nhập", 18), 2, 0);
+            content.Controls.Add(_ngayNhapPicker, 3, 0);
+
+            content.Controls.Add(CreateFieldLabel("Nhà cung cấp"), 0, 1);
+            content.Controls.Add(_maNCCComboBox, 1, 1);
+            content.Controls.Add(CreateFieldLabel("Mã nhân viên", 18), 2, 1);
+            content.Controls.Add(_maNVTextBox, 3, 1);
+
+            content.Controls.Add(CreateFieldLabel("Phương thức thanh toán"), 0, 2);
+            content.Controls.Add(_paymentComboBox, 1, 2);
+            content.Controls.Add(CreateFieldLabel("Thuế GTGT", 18), 2, 2);
+            content.Controls.Add(_thueGTGTTextBox, 3, 2);
+
+            content.Controls.Add(CreateFieldLabel("Chiết khấu"), 0, 3);
+            content.Controls.Add(_chietKhauTextBox, 1, 3);
+
+            var noteLabel = new Label
+            {
+                Dock = DockStyle.Fill,
+                Text = "Tạo phiếu nhập trước, sau đó mới thêm chi tiết nguyên liệu.",
+                Font = new Font("Segoe UI", 9.5F, FontStyle.Italic, GraphicsUnit.Point),
+                ForeColor = ColorTranslator.FromHtml("#6B7280"),
+                TextAlign = ContentAlignment.MiddleLeft,
+                Margin = new Padding(0)
+            };
+            content.Controls.Add(noteLabel, 0, 4);
+            content.SetColumnSpan(noteLabel, 3);
+            content.Controls.Add(_createPurchaseOrderButton, 3, 4);
+
+            root.Controls.Add(content, 0, 1);
+            panel.Controls.Add(root);
+            return panel;
+        }
+
+        private Control CreateDetailSection()
+        {
+            var panel = CreateCardPanel(new Padding(18));
+
+            var root = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 2,
+                BackColor = Color.Transparent
+            };
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 34F));
+            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+
+            root.Controls.Add(CreateSectionTitle("2. Chi tiết phiếu nhập"), 0, 0);
+
+            var content = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 5,
+                RowCount = 2,
+                BackColor = Color.Transparent,
+                Padding = new Padding(0, 6, 0, 0)
+            };
+            content.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 110F));
+            content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 54F));
+            content.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 102F));
+            content.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 160F));
+            content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 46F));
+            content.RowStyles.Add(new RowStyle(SizeType.Absolute, 42F));
+            content.RowStyles.Add(new RowStyle(SizeType.Absolute, 50F));
+
+            content.Controls.Add(CreateFieldLabel("Nguyên liệu"), 0, 0);
+            content.Controls.Add(_maNLComboBox, 1, 0);
+            content.Controls.Add(CreateFieldLabel("Số lượng", 12), 2, 0);
+            content.Controls.Add(_soLuongTextBox, 3, 0);
+
+            var addButtonPanel = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Left,
+                AutoSize = true,
+                FlowDirection = FlowDirection.LeftToRight,
+                BackColor = Color.Transparent,
+                Margin = new Padding(0)
+            };
+
+            var addButton = CreateActionButton("Thêm chi tiết", AddDetailButton_Click, "#D7A86E", ColorTranslator.FromHtml("#1F2937"));
+            addButton.Width = 150;
+            addButtonPanel.Controls.Add(addButton);
+
+            content.Controls.Add(addButtonPanel, 4, 0);
+            content.SetRowSpan(addButtonPanel, 2);
+
+            root.Controls.Add(content, 0, 1);
+            panel.Controls.Add(root);
+            return panel;
+        }
+
+        private Control CreateGridSection()
+        {
+            var panel = CreateCardPanel(new Padding(16));
+
+            var root = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 2,
+                BackColor = Color.Transparent
+            };
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 34F));
+            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+
+            root.Controls.Add(CreateSectionTitle("3. Bảng chi tiết phiếu nhập"), 0, 0);
+            root.Controls.Add(_purchaseDetailsGrid, 0, 1);
+
+            panel.Controls.Add(root);
+            return panel;
+        }
+
+        private Control CreateBottomSection()
+        {
+            var panel = CreateCardPanel(new Padding(18, 14, 18, 14));
+            panel.Margin = new Padding(0);
+
+            var layout = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                RowCount = 2,
+                BackColor = Color.Transparent
+            };
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55F));
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45F));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 28F));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+
+            var bottomTitle = CreateSectionTitle("4. Tổng tiền và thao tác cuối");
+            layout.Controls.Add(bottomTitle, 0, 0);
+            layout.SetColumnSpan(bottomTitle, 2);
+            layout.Controls.Add(_totalLabel, 0, 1);
+
+            var buttonPanel = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                FlowDirection = FlowDirection.RightToLeft,
+                BackColor = Color.Transparent,
+                Padding = new Padding(0, 0, 0, 0),
+                Margin = new Padding(0, 0, 0, 0)
+            };
+
+            var closeButton = CreateActionButton("Đóng", (_, _) => Close(), "#D7A86E", ColorTranslator.FromHtml("#1F2937"));
+            var refreshButton = CreateActionButton("Làm mới", RefreshButton_Click, "#FFF8F0", ColorTranslator.FromHtml("#3E2723"));
+            var calculateTotalButton = CreateActionButton("Tính tổng tiền", CalculateTotalButton_Click, "#5D4037", Color.White);
+
+            calculateTotalButton.Width = 150;
+            refreshButton.Width = 150;
+            closeButton.Width = 150;
+
+            buttonPanel.Controls.Add(closeButton);
+            buttonPanel.Controls.Add(refreshButton);
+            buttonPanel.Controls.Add(calculateTotalButton);
+
+            layout.Controls.Add(buttonPanel, 1, 1);
+
+            panel.Controls.Add(layout);
+            return panel;
         }
 
         private void PurchaseForm_Shown(object? sender, EventArgs e)
@@ -138,9 +368,7 @@ namespace TasohaDesktopApp.Forms.Purchase
 
             try
             {
-                LoadMaterials();
-                LoadSuppliers();
-                RefreshPurchaseOrderDetails();
+                LoadInitialData();
             }
             catch (Exception ex)
             {
@@ -153,7 +381,20 @@ namespace TasohaDesktopApp.Forms.Purchase
             }
         }
 
+        private void LoadInitialData()
+        {
+            LoadMaterials();
+            LoadSuppliers();
+            LoadPurchaseOrderDetails();
+            UpdateTotal();
+        }
+
         private void CreatePurchaseOrderButton_Click(object? sender, EventArgs e)
+        {
+            CreatePurchaseOrder();
+        }
+
+        private void CreatePurchaseOrder()
         {
             try
             {
@@ -213,8 +454,8 @@ namespace TasohaDesktopApp.Forms.Purchase
 
                 _maPNTextBox.Text = maPN;
                 SetPurchaseOrderInputsEnabled(false);
-                RefreshPurchaseOrderDetails();
-                UpdateTotalLabel();
+                LoadPurchaseOrderDetails();
+                UpdateTotal();
 
                 MessageBox.Show(
                     this,
@@ -235,6 +476,11 @@ namespace TasohaDesktopApp.Forms.Purchase
         }
 
         private void AddDetailButton_Click(object? sender, EventArgs e)
+        {
+            AddPurchaseOrderDetail();
+        }
+
+        private void AddPurchaseOrderDetail()
         {
             try
             {
@@ -262,8 +508,8 @@ namespace TasohaDesktopApp.Forms.Purchase
                 var maNL = _maNLComboBox.SelectedValue.ToString()!;
                 _purchaseService.AddPurchaseOrderDetail(maPN, maNL, soLuong);
 
-                RefreshPurchaseOrderDetails();
-                UpdateTotalLabel();
+                LoadPurchaseOrderDetails();
+                UpdateTotal();
                 _soLuongTextBox.Clear();
 
                 MessageBox.Show(
@@ -294,7 +540,7 @@ namespace TasohaDesktopApp.Forms.Purchase
 
             try
             {
-                UpdateTotalLabel();
+                UpdateTotal();
             }
             catch (Exception ex)
             {
@@ -308,6 +554,11 @@ namespace TasohaDesktopApp.Forms.Purchase
         }
 
         private void RefreshButton_Click(object? sender, EventArgs e)
+        {
+            ResetForm();
+        }
+
+        private void ResetForm()
         {
             _maPNTextBox.Clear();
             _maNVTextBox.Clear();
@@ -332,7 +583,7 @@ namespace TasohaDesktopApp.Forms.Purchase
             }
 
             _purchaseDetailsGrid.DataSource = null;
-            _totalLabel.Text = "Tổng tiền: 0 VNĐ";
+            _totalLabel.Text = "Tổng tiền phiếu nhập: 0 VNĐ";
             SetPurchaseOrderInputsEnabled(true);
         }
 
@@ -357,7 +608,7 @@ namespace TasohaDesktopApp.Forms.Purchase
             _maNCCComboBox.SelectedIndex = uniqueSuppliers.Rows.Count > 0 ? 0 : -1;
         }
 
-        private void RefreshPurchaseOrderDetails()
+        private void LoadPurchaseOrderDetails()
         {
             if (string.IsNullOrWhiteSpace(_maPNTextBox.Text))
             {
@@ -369,10 +620,16 @@ namespace TasohaDesktopApp.Forms.Purchase
             _purchaseDetailsGrid.DataSource = details;
         }
 
-        private void UpdateTotalLabel()
+        private void UpdateTotal()
         {
+            if (string.IsNullOrWhiteSpace(_maPNTextBox.Text))
+            {
+                _totalLabel.Text = "Tổng tiền phiếu nhập: 0 VNĐ";
+                return;
+            }
+
             var total = _purchaseService.GetPurchaseOrderTotal(_maPNTextBox.Text.Trim());
-            _totalLabel.Text = $"Tổng tiền: {total.ToString("N0", CultureInfo.InvariantCulture)} VNĐ";
+            _totalLabel.Text = $"Tổng tiền phiếu nhập: {FormatMoney(total)}";
         }
 
         private void SetPurchaseOrderInputsEnabled(bool enabled)
@@ -386,114 +643,84 @@ namespace TasohaDesktopApp.Forms.Purchase
             _createPurchaseOrderButton.Enabled = enabled;
         }
 
-        private static Label CreateTitleLabel(string text)
+        private static Panel CreateCardPanel(Padding padding)
+        {
+            return new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Color.White,
+                Padding = padding,
+                Margin = new Padding(0, 0, 0, 12),
+                BorderStyle = BorderStyle.FixedSingle
+            };
+        }
+
+        private static Label CreateSectionTitle(string text)
         {
             return new Label
             {
-                AutoSize = true,
                 Dock = DockStyle.Fill,
-                Font = new Font("Segoe UI", 16F, FontStyle.Bold, GraphicsUnit.Point),
                 Text = text,
-                TextAlign = ContentAlignment.MiddleCenter,
+                Font = new Font("Segoe UI", 11F, FontStyle.Bold, GraphicsUnit.Point),
+                ForeColor = ColorTranslator.FromHtml("#3E2723"),
+                TextAlign = ContentAlignment.MiddleLeft,
+                Margin = new Padding(0)
             };
         }
 
-        private Control CreateTopSection()
+        private static Label CreateFieldLabel(string text, int leftMargin = 0, int rightMargin = 10)
         {
-            var layout = new TableLayoutPanel
+            return new Label
             {
-                ColumnCount = 2,
                 Dock = DockStyle.Fill,
+                Text = text,
+                Font = new Font("Segoe UI", 10F, FontStyle.Bold, GraphicsUnit.Point),
+                ForeColor = ColorTranslator.FromHtml("#3E2723"),
+                TextAlign = ContentAlignment.MiddleLeft,
+                Margin = new Padding(leftMargin, 0, rightMargin, 0)
             };
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 60F));
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 40F));
-            layout.Controls.Add(CreatePurchaseGroup(), 0, 0);
-            layout.Controls.Add(CreateDetailGroup(), 1, 0);
-            return layout;
         }
 
-        private Control CreatePurchaseGroup()
+        private static TextBox CreateTextBox(bool readOnly = false)
         {
-            var groupBox = new GroupBox
+            return new TextBox
             {
                 Dock = DockStyle.Fill,
-                Text = "Thông tin phiếu nhập",
+                ReadOnly = readOnly,
+                Margin = new Padding(0)
             };
-
-            var layout = new TableLayoutPanel
-            {
-                ColumnCount = 2,
-                Dock = DockStyle.Fill,
-                Padding = new Padding(8),
-            };
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 130F));
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 60F));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 60F));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));
-
-            layout.Controls.Add(CreateFieldLabel("Mã PN"), 0, 0);
-            layout.Controls.Add(_maPNTextBox, 1, 0);
-            layout.Controls.Add(CreateFieldLabel("Ngày nhập"), 0, 1);
-            layout.Controls.Add(_ngayNhapPicker, 1, 1);
-            layout.Controls.Add(CreateFieldLabel("Nhà cung cấp"), 0, 2);
-            layout.Controls.Add(_maNCCComboBox, 1, 2);
-            layout.Controls.Add(CreateFieldLabel("Mã NV"), 0, 3);
-            layout.Controls.Add(_maNVTextBox, 1, 3);
-            layout.Controls.Add(CreateFieldLabel("PT thanh toán"), 0, 4);
-            layout.Controls.Add(_paymentComboBox, 1, 4);
-            layout.Controls.Add(CreateFieldLabel("Thuế GTGT"), 0, 5);
-            layout.Controls.Add(_thueGTGTTextBox, 1, 5);
-            layout.Controls.Add(CreateFieldLabel("Chiết khấu"), 0, 6);
-            layout.Controls.Add(_chietKhauTextBox, 1, 6);
-            layout.Controls.Add(_createPurchaseOrderButton, 1, 7);
-
-            groupBox.Controls.Add(layout);
-            return groupBox;
         }
 
-        private Control CreateDetailGroup()
+        private static ComboBox CreateComboBox()
         {
-            var groupBox = new GroupBox
+            return new ComboBox
             {
                 Dock = DockStyle.Fill,
-                Text = "Chi tiết phiếu nhập",
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Margin = new Padding(0)
             };
+        }
 
-            var layout = new TableLayoutPanel
+        private static Button CreateActionButton(string text, EventHandler onClick, string backColorHex, Color foreColor)
+        {
+            var button = new Button
             {
-                ColumnCount = 2,
-                Dock = DockStyle.Fill,
-                Padding = new Padding(8),
+                AutoSize = false,
+                Width = 150,
+                Height = 38,
+                Text = text,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = ColorTranslator.FromHtml(backColorHex),
+                ForeColor = foreColor,
+                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold, GraphicsUnit.Point),
+                Cursor = Cursors.Hand,
+                Margin = new Padding(10, 0, 0, 0),
+                Anchor = AnchorStyles.Right
             };
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100F));
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36F));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36F));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44F));
-
-            var addButton = new Button
-            {
-                AutoSize = true,
-                Text = "Thêm chi tiết",
-                Width = 140,
-                Anchor = AnchorStyles.Right,
-            };
-            addButton.Click += AddDetailButton_Click;
-
-            layout.Controls.Add(CreateFieldLabel("Mã NL"), 0, 0);
-            layout.Controls.Add(_maNLComboBox, 1, 0);
-            layout.Controls.Add(CreateFieldLabel("Số lượng"), 0, 1);
-            layout.Controls.Add(_soLuongTextBox, 1, 1);
-            layout.Controls.Add(addButton, 1, 2);
-
-            groupBox.Controls.Add(layout);
-            return groupBox;
+            button.FlatAppearance.BorderColor = ColorTranslator.FromHtml("#8D6E63");
+            button.FlatAppearance.BorderSize = backColorHex == "#5D4037" ? 0 : 1;
+            button.Click += onClick;
+            return button;
         }
 
         private static DataGridView CreateGrid()
@@ -502,104 +729,80 @@ namespace TasohaDesktopApp.Forms.Purchase
             {
                 Dock = DockStyle.Fill,
                 AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                AllowUserToResizeRows = false,
                 AutoGenerateColumns = false,
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                BackgroundColor = Color.White,
+                BorderStyle = BorderStyle.None,
+                MultiSelect = false,
                 ReadOnly = true,
                 RowHeadersVisible = false,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect
             };
+
+            grid.EnableHeadersVisualStyles = false;
+            grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
+            grid.ColumnHeadersDefaultCellStyle.BackColor = ColorTranslator.FromHtml("#5D4037");
+            grid.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+            grid.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 10F, FontStyle.Bold, GraphicsUnit.Point);
+            grid.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            grid.ColumnHeadersHeight = 40;
+            grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+            grid.DefaultCellStyle.Font = new Font("Segoe UI", 10F, FontStyle.Regular, GraphicsUnit.Point);
+            grid.DefaultCellStyle.SelectionBackColor = ColorTranslator.FromHtml("#E8D9C5");
+            grid.DefaultCellStyle.SelectionForeColor = ColorTranslator.FromHtml("#1F2937");
+            grid.AlternatingRowsDefaultCellStyle.BackColor = ColorTranslator.FromHtml("#FFF8F0");
+            grid.RowTemplate.Height = 34;
 
             grid.Columns.Add(new DataGridViewTextBoxColumn
             {
                 DataPropertyName = "MaPN",
-                HeaderText = "MaPN",
+                HeaderText = "Mã phiếu nhập",
                 Name = "MaPN",
+                FillWeight = 18F
             });
             grid.Columns.Add(new DataGridViewTextBoxColumn
             {
                 DataPropertyName = "MaNL",
-                HeaderText = "MaNL",
+                HeaderText = "Mã nguyên liệu",
                 Name = "MaNL",
+                FillWeight = 18F
             });
             grid.Columns.Add(new DataGridViewTextBoxColumn
             {
                 DataPropertyName = "TenNL",
-                HeaderText = "TenNL",
+                HeaderText = "Tên nguyên liệu",
                 Name = "TenNL",
+                FillWeight = 28F
             });
             grid.Columns.Add(new DataGridViewTextBoxColumn
             {
                 DataPropertyName = "SoLuong",
-                HeaderText = "SoLuong",
+                HeaderText = "Số lượng",
                 Name = "SoLuong",
+                FillWeight = 16F,
+                DefaultCellStyle = new DataGridViewCellStyle { Format = "N0" }
             });
             grid.Columns.Add(new DataGridViewTextBoxColumn
             {
                 DataPropertyName = "ThanhTien",
-                HeaderText = "ThanhTien",
+                HeaderText = "Thành tiền",
                 Name = "ThanhTien",
+                FillWeight = 20F,
+                DefaultCellStyle = new DataGridViewCellStyle
+                {
+                    Format = "N0",
+                    Alignment = DataGridViewContentAlignment.MiddleRight
+                }
             });
 
             return grid;
         }
 
-        private Control CreateBottomSection()
+        private static string FormatMoney(decimal value)
         {
-            var layout = new TableLayoutPanel
-            {
-                ColumnCount = 2,
-                Dock = DockStyle.Fill,
-            };
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45F));
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55F));
-
-            var buttonPanel = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                FlowDirection = FlowDirection.RightToLeft,
-            };
-
-            var closeButton = new Button
-            {
-                AutoSize = true,
-                Text = "Đóng",
-                Width = 130,
-            };
-            closeButton.Click += (_, _) => Close();
-
-            var refreshButton = new Button
-            {
-                AutoSize = true,
-                Text = "Làm mới",
-                Width = 130,
-            };
-            refreshButton.Click += RefreshButton_Click;
-
-            var calculateTotalButton = new Button
-            {
-                AutoSize = true,
-                Text = "Tính tổng tiền",
-                Width = 130,
-            };
-            calculateTotalButton.Click += CalculateTotalButton_Click;
-
-            buttonPanel.Controls.Add(closeButton);
-            buttonPanel.Controls.Add(refreshButton);
-            buttonPanel.Controls.Add(calculateTotalButton);
-
-            layout.Controls.Add(_totalLabel, 0, 0);
-            layout.Controls.Add(buttonPanel, 1, 0);
-            return layout;
-        }
-
-        private static Label CreateFieldLabel(string text)
-        {
-            return new Label
-            {
-                AutoSize = true,
-                Text = text,
-                Anchor = AnchorStyles.Left,
-                Margin = new Padding(0, 8, 8, 8),
-            };
+            return FormatHelper.FormatMoney(value);
         }
 
         private static string BuildDatabaseErrorMessage(Exception ex)

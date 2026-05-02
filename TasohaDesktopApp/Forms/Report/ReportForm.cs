@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Data;
 using System.Drawing;
 using System.Globalization;
@@ -30,36 +30,57 @@ namespace TasohaDesktopApp.Forms.Report
             Font = new Font("Segoe UI", 10F, FontStyle.Regular, GraphicsUnit.Point);
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Báo cáo doanh thu";
-            ClientSize = new Size(980, 700);
+            ClientSize = new Size(980, 740);
+            MinimumSize = new Size(980, 740);
+            BackColor = ColorTranslator.FromHtml("#F5EFE6");
 
             _fromDatePicker = new DateTimePicker
             {
                 Dock = DockStyle.Fill,
-                Format = DateTimePickerFormat.Short,
+                Format = DateTimePickerFormat.Custom,
+                CustomFormat = "dd/MM/yyyy",
                 Value = DateTime.Today,
+                Margin = new Padding(0)
             };
             _toDatePicker = new DateTimePicker
             {
                 Dock = DockStyle.Fill,
-                Format = DateTimePickerFormat.Short,
+                Format = DateTimePickerFormat.Custom,
+                CustomFormat = "dd/MM/yyyy",
                 Value = DateTime.Today,
+                Margin = new Padding(0)
             };
+
             _doanhThuLabel = CreateMetricLabel("Doanh thu: 0 VNĐ");
             _chiPhiLabel = CreateMetricLabel("Chi phí: 0 VNĐ");
             _loiNhuanLabel = CreateMetricLabel("Lợi nhuận: 0 VNĐ");
-            _phanTramLoiNhuanLabel = CreateMetricLabel("Phần trăm lợi nhuận: 0%");
+            _phanTramLoiNhuanLabel = CreateMetricLabel("Phần trăm lợi nhuận: 0.00%");
             _tongKetLabel = CreateMetricLabel("Tổng kết: Chưa có dữ liệu");
-
             _reportGrid = CreateGrid();
 
+            InitializeLayout();
+
+            UiTheme.ApplyFormTheme(this, "Báo cáo doanh thu - chi phí - lợi nhuận");
+            UiTheme.StyleMoneyLabel(_doanhThuLabel);
+            UiTheme.StyleMoneyLabel(_chiPhiLabel);
+            UiTheme.StyleMoneyLabel(_loiNhuanLabel);
+            UiTheme.StyleMoneyLabel(_phanTramLoiNhuanLabel);
+            UiTheme.StyleMoneyLabel(_tongKetLabel);
+
+            Shown += ReportForm_Shown;
+        }
+
+        private void InitializeLayout()
+        {
             var rootLayout = new TableLayoutPanel
             {
                 ColumnCount = 1,
                 Dock = DockStyle.Fill,
                 Padding = new Padding(16),
+                BackColor = ColorTranslator.FromHtml("#F5EFE6")
             };
             rootLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 60F));
-            rootLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 70F));
+            rootLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 96F));
             rootLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 180F));
             rootLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             rootLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 70F));
@@ -71,14 +92,6 @@ namespace TasohaDesktopApp.Forms.Report
             rootLayout.Controls.Add(CreateButtonPanel(), 0, 4);
 
             Controls.Add(rootLayout);
-            UiTheme.ApplyFormTheme(this, "Báo cáo doanh thu - chi phí - lợi nhuận");
-            UiTheme.StyleMoneyLabel(_doanhThuLabel);
-            UiTheme.StyleMoneyLabel(_chiPhiLabel);
-            UiTheme.StyleMoneyLabel(_loiNhuanLabel);
-            UiTheme.StyleMoneyLabel(_phanTramLoiNhuanLabel);
-            UiTheme.StyleMoneyLabel(_tongKetLabel);
-
-            Shown += ReportForm_Shown;
         }
 
         private void ReportForm_Shown(object? sender, EventArgs e)
@@ -131,7 +144,7 @@ namespace TasohaDesktopApp.Forms.Report
             _doanhThuLabel.Text = "Doanh thu: 0 VNĐ";
             _chiPhiLabel.Text = "Chi phí: 0 VNĐ";
             _loiNhuanLabel.Text = "Lợi nhuận: 0 VNĐ";
-            _phanTramLoiNhuanLabel.Text = "Phần trăm lợi nhuận: 0%";
+            _phanTramLoiNhuanLabel.Text = "Phần trăm lợi nhuận: 0.00%";
             _tongKetLabel.Text = "Tổng kết: Chưa có dữ liệu";
             _reportGrid.DataSource = null;
         }
@@ -173,31 +186,53 @@ namespace TasohaDesktopApp.Forms.Report
         {
             var panel = new TableLayoutPanel
             {
-                ColumnCount = 5,
+                ColumnCount = 3,
                 Dock = DockStyle.Fill,
+                Padding = new Padding(0, 4, 0, 4),
+                BackColor = Color.Transparent
             };
-            panel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 90F));
-            panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 35F));
-            panel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 90F));
-            panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 35F));
-            panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30F));
+            panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 38F));
+            panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 38F));
+            panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 24F));
+            panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 60F));
 
-            panel.Controls.Add(CreateFieldLabel("Từ ngày"), 0, 0);
-            panel.Controls.Add(_fromDatePicker, 1, 0);
-            panel.Controls.Add(CreateFieldLabel("Đến ngày"), 2, 0);
-            panel.Controls.Add(_toDatePicker, 3, 0);
+            panel.Controls.Add(CreateDateFilterGroup("Từ ngày", _fromDatePicker), 0, 0);
+            panel.Controls.Add(CreateDateFilterGroup("Đến ngày", _toDatePicker), 1, 0);
 
             var reportButton = new Button
             {
                 AutoSize = true,
                 Text = "Xem báo cáo",
                 Width = 140,
-                Anchor = AnchorStyles.Right,
+                Height = 38,
+                Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                Margin = new Padding(0, 8, 0, 0)
             };
             reportButton.Click += ViewReportButton_Click;
-            panel.Controls.Add(reportButton, 4, 0);
+            panel.Controls.Add(reportButton, 2, 0);
 
             return panel;
+        }
+
+        private static Control CreateDateFilterGroup(string labelText, DateTimePicker picker)
+        {
+            var layout = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                RowCount = 1,
+                Margin = new Padding(0, 0, 14, 0),
+                BackColor = Color.Transparent
+            };
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 84F));
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44F));
+
+            layout.Controls.Add(CreateFieldLabel(labelText), 0, 0);
+            picker.Margin = new Padding(0);
+            layout.Controls.Add(picker, 1, 0);
+
+            return layout;
         }
 
         private Control CreateMetricsPanel()
@@ -236,13 +271,13 @@ namespace TasohaDesktopApp.Forms.Report
             grid.Columns.Add(new DataGridViewTextBoxColumn
             {
                 DataPropertyName = "ChiTieu",
-                HeaderText = "ChiTieu",
+                HeaderText = "Chỉ tiêu",
                 Name = "ChiTieu",
             });
             grid.Columns.Add(new DataGridViewTextBoxColumn
             {
                 DataPropertyName = "GiaTri",
-                HeaderText = "GiaTri",
+                HeaderText = "Giá trị",
                 Name = "GiaTri",
             });
 
@@ -282,10 +317,11 @@ namespace TasohaDesktopApp.Forms.Report
         {
             return new Label
             {
-                AutoSize = true,
+                AutoSize = false,
+                Dock = DockStyle.Fill,
                 Text = text,
-                Anchor = AnchorStyles.Left,
-                Margin = new Padding(0, 8, 8, 8),
+                TextAlign = ContentAlignment.MiddleLeft,
+                Margin = new Padding(0, 0, 12, 0),
             };
         }
 

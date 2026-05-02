@@ -20,103 +20,183 @@ namespace TasohaDesktopApp.Forms.Auth
 
             Font = new Font("Segoe UI", 10F, FontStyle.Regular, GraphicsUnit.Point);
             StartPosition = FormStartPosition.CenterScreen;
-            Text = "Đăng nhập - Tasoha Desktop App";
-            ClientSize = new Size(520, 340);
+            Text = "Đăng nhập - TASOHA COFFEE";
+            ClientSize = new Size(700, 500);
+            MinimumSize = new Size(700, 500);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
-
-            var titleLabel = new Label
-            {
-                AutoSize = true,
-                Font = new Font("Segoe UI", 18F, FontStyle.Bold, GraphicsUnit.Point),
-                Text = "TASOHA COFFEE",
-                TextAlign = ContentAlignment.MiddleCenter,
-                Dock = DockStyle.Fill,
-            };
-
-            var subtitleLabel = new Label
-            {
-                AutoSize = true,
-                Font = new Font("Segoe UI", 10F, FontStyle.Regular, GraphicsUnit.Point),
-                Text = "Hệ thống quản lý quán cà phê",
-                TextAlign = ContentAlignment.MiddleCenter,
-                Dock = DockStyle.Fill,
-            };
+            MinimizeBox = false;
+            BackColor = UiTheme.CreamBackground;
 
             _usernameTextBox = new TextBox
             {
                 Dock = DockStyle.Fill,
                 PlaceholderText = "Nhập tên đăng nhập",
+                Margin = new Padding(0),
             };
 
             _passwordTextBox = new TextBox
             {
                 Dock = DockStyle.Fill,
                 PlaceholderText = "Nhập mật khẩu",
-                PasswordChar = '*',
+                PasswordChar = '●',
+                Margin = new Padding(0),
             };
 
             var loginButton = new Button
             {
-                AutoSize = true,
+                AutoSize = false,
+                Width = 150,
+                Height = 40,
                 Text = "Đăng nhập",
-                Width = 120,
+                Margin = new Padding(0),
             };
             loginButton.Click += LoginButton_Click;
 
             var exitButton = new Button
             {
-                AutoSize = true,
-                Text = "Thoát",
+                AutoSize = false,
                 Width = 120,
+                Height = 40,
+                Text = "Thoát",
+                Margin = new Padding(0),
             };
             exitButton.Click += (_, _) => Close();
 
             AcceptButton = loginButton;
             CancelButton = exitButton;
 
+            var rootPanel = new Panel
+            {
+                Dock = DockStyle.Fill,
+                Padding = new Padding(28),
+                BackColor = UiTheme.CreamBackground,
+            };
+
+            var loginCard = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = UiTheme.CreamLight,
+                Padding = new Padding(32, 28, 32, 28),
+                BorderStyle = BorderStyle.FixedSingle,
+            };
+
+            var cardLayout = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                BackColor = Color.Transparent,
+            };
+            cardLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 64F));
+            cardLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36F));
+            cardLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 20F));
+            cardLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 150F));
+            cardLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));
+            cardLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            cardLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 64F));
+
+            var titleLabel = new Label
+            {
+                AutoSize = false,
+                Dock = DockStyle.Fill,
+                Font = new Font("Segoe UI", 22F, FontStyle.Bold, GraphicsUnit.Point),
+                ForeColor = UiTheme.CoffeeDark,
+                Text = "TASOHA COFFEE",
+                TextAlign = ContentAlignment.MiddleCenter,
+                Margin = new Padding(0),
+            };
+
+            var subtitleLabel = new Label
+            {
+                AutoSize = false,
+                Dock = DockStyle.Fill,
+                Font = new Font("Segoe UI", 10.5F, FontStyle.Regular, GraphicsUnit.Point),
+                ForeColor = UiTheme.TextSecondary,
+                Text = "Hệ thống quản lý quán cà phê",
+                TextAlign = ContentAlignment.MiddleCenter,
+                Margin = new Padding(0),
+            };
+
+            var noteLabel = new Label
+            {
+                AutoSize = false,
+                Dock = DockStyle.Fill,
+                Font = new Font("Segoe UI", 9F, FontStyle.Italic, GraphicsUnit.Point),
+                ForeColor = UiTheme.TextSecondary,
+                Text = "Đăng nhập bằng tài khoản SQL Server đã được phân quyền.",
+                TextAlign = ContentAlignment.MiddleCenter,
+                Margin = new Padding(0),
+            };
+
+            var inputCard = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Color.White,
+                Padding = new Padding(18, 16, 18, 16),
+                BorderStyle = BorderStyle.FixedSingle,
+                Margin = new Padding(24, 0, 24, 0),
+            };
+
             var inputLayout = new TableLayoutPanel
             {
                 ColumnCount = 2,
                 Dock = DockStyle.Fill,
-                AutoSize = true,
-                Padding = new Padding(20, 10, 20, 10),
+                BackColor = Color.Transparent,
             };
-            inputLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 130F));
+            inputLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 150F));
             inputLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            inputLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            inputLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            inputLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));
+            inputLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));
 
             inputLayout.Controls.Add(CreateFieldLabel("Tên đăng nhập"), 0, 0);
             inputLayout.Controls.Add(_usernameTextBox, 1, 0);
             inputLayout.Controls.Add(CreateFieldLabel("Mật khẩu"), 0, 1);
             inputLayout.Controls.Add(_passwordTextBox, 1, 1);
+            inputCard.Controls.Add(inputLayout);
 
-            var buttonPanel = new FlowLayoutPanel
+            var spacer = new Panel
             {
                 Dock = DockStyle.Fill,
-                FlowDirection = FlowDirection.RightToLeft,
-                Padding = new Padding(20, 10, 20, 20),
+                Height = 1,
+                BackColor = Color.Transparent,
             };
-            buttonPanel.Controls.Add(exitButton);
-            buttonPanel.Controls.Add(loginButton);
 
-            var rootLayout = new TableLayoutPanel
+            var buttonPanel = new TableLayoutPanel
             {
-                ColumnCount = 1,
                 Dock = DockStyle.Fill,
-                Padding = new Padding(16),
+                ColumnCount = 3,
+                Margin = new Padding(24, 0, 24, 0),
+                BackColor = Color.Transparent,
             };
-            rootLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 70F));
-            rootLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
-            rootLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            rootLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 80F));
-            rootLayout.Controls.Add(titleLabel, 0, 0);
-            rootLayout.Controls.Add(subtitleLabel, 0, 1);
-            rootLayout.Controls.Add(inputLayout, 0, 2);
-            rootLayout.Controls.Add(buttonPanel, 0, 3);
+            buttonPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            buttonPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 140F));
+            buttonPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 170F));
 
-            Controls.Add(rootLayout);
+            UiTheme.StylePrimaryButton(loginButton);
+            UiTheme.StyleSecondaryButton(exitButton);
+
+            exitButton.Anchor = AnchorStyles.Right;
+            loginButton.Anchor = AnchorStyles.Right;
+
+            buttonPanel.Controls.Add(new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent }, 0, 0);
+            buttonPanel.Controls.Add(exitButton, 1, 0);
+            buttonPanel.Controls.Add(loginButton, 2, 0);
+
+            cardLayout.Controls.Add(titleLabel, 0, 0);
+            cardLayout.Controls.Add(subtitleLabel, 0, 1);
+            cardLayout.Controls.Add(spacer, 0, 2);
+            cardLayout.Controls.Add(inputCard, 0, 3);
+            cardLayout.Controls.Add(noteLabel, 0, 4);
+            cardLayout.Controls.Add(new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent }, 0, 5);
+            cardLayout.Controls.Add(buttonPanel, 0, 6);
+
+            loginCard.Controls.Add(cardLayout);
+            rootPanel.Controls.Add(loginCard);
+            Controls.Add(rootPanel);
+
+            UiTheme.StyleTextBox(_usernameTextBox);
+            UiTheme.StyleTextBox(_passwordTextBox);
+
             Shown += LoginForm_Shown;
         }
 
@@ -210,10 +290,13 @@ namespace TasohaDesktopApp.Forms.Auth
         {
             return new Label
             {
-                AutoSize = true,
+                AutoSize = false,
+                Dock = DockStyle.Fill,
                 Text = text,
-                Anchor = AnchorStyles.Left,
-                Margin = new Padding(0, 8, 12, 8),
+                TextAlign = ContentAlignment.MiddleLeft,
+                Margin = new Padding(0, 0, 12, 0),
+                ForeColor = UiTheme.TextPrimary,
+                Font = new Font("Segoe UI", 10F, FontStyle.Bold, GraphicsUnit.Point),
             };
         }
     }

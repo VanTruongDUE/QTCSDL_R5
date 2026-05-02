@@ -30,12 +30,15 @@ namespace TasohaDesktopApp.Forms.Sales
         private readonly Label _emptyProductsLabel;
         private readonly DataGridView _cartGrid;
         private readonly Label _emptyCartLabel;
+        private readonly TextBox _maHDTextBox;
         private readonly TextBox _maNVTextBox;
         private readonly ComboBox _paymentComboBox;
         private readonly TextBox _chietKhauTextBox;
         private readonly Label _subtotalLabel;
         private readonly Label _totalLabel;
         private readonly System.Windows.Forms.Timer _clockTimer;
+        private string? _temporaryInvoiceCode;
+        private bool _showingRealInvoiceCode;
 
         public SalesForm()
         {
@@ -143,7 +146,14 @@ namespace TasohaDesktopApp.Forms.Sales
                 BackColor = Color.White,
                 Visible = true
             };
+            _maHDTextBox = new TextBox
+            {
+                Dock = DockStyle.Fill,
+                ReadOnly = true,
+                Text = "Chưa tạo"
+            };
             _maNVTextBox = new TextBox { Dock = DockStyle.Fill, PlaceholderText = "Ví dụ: NV00000001" };
+            _maNVTextBox.TextChanged += (_, _) => UpdateInvoiceCodePreview();
             _paymentComboBox = new ComboBox
             {
                 Dock = DockStyle.Fill,
@@ -265,7 +275,7 @@ namespace TasohaDesktopApp.Forms.Sales
             var panel = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
-                RowCount = 9,
+                RowCount = 10,
                 BackColor = Color.White,
                 Padding = new Padding(18, 18, 18, 16)
             };
@@ -273,6 +283,7 @@ namespace TasohaDesktopApp.Forms.Sales
             panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 50F));   // title
             panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));   // cart grid
             panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 58F));   // quantity buttons below cart grid
+            panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));   // invoice code
             panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));   // staff id
             panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));   // payment method
             panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F));   // discount
@@ -283,12 +294,13 @@ namespace TasohaDesktopApp.Forms.Sales
             panel.Controls.Add(_cartSectionTitleLabel, 0, 0);
             panel.Controls.Add(CreateCartGridHost(), 0, 1);
             panel.Controls.Add(CreateCartActions(), 0, 2);
-            panel.Controls.Add(CreateLabeledInput("Mã NV", _maNVTextBox), 0, 3);
-            panel.Controls.Add(CreateLabeledInput("PT thanh toán", _paymentComboBox), 0, 4);
-            panel.Controls.Add(CreateLabeledInput("Chiết khấu (%)", _chietKhauTextBox), 0, 5);
-            panel.Controls.Add(_subtotalLabel, 0, 6);
-            panel.Controls.Add(_totalLabel, 0, 7);
-            panel.Controls.Add(CreateCheckoutActions(), 0, 8);
+            panel.Controls.Add(CreateLabeledInput("Mã hóa đơn", _maHDTextBox), 0, 3);
+            panel.Controls.Add(CreateLabeledInput("Mã NV", _maNVTextBox), 0, 4);
+            panel.Controls.Add(CreateLabeledInput("PT thanh toán", _paymentComboBox), 0, 5);
+            panel.Controls.Add(CreateLabeledInput("Chiết khấu (%)", _chietKhauTextBox), 0, 6);
+            panel.Controls.Add(_subtotalLabel, 0, 7);
+            panel.Controls.Add(_totalLabel, 0, 8);
+            panel.Controls.Add(CreateCheckoutActions(), 0, 9);
 
             return panel;
         }
@@ -808,6 +820,8 @@ namespace TasohaDesktopApp.Forms.Sales
                 }
 
                 var maHD = _salesService.CreateInvoice(DateTime.Today, _paymentComboBox.Text.Trim(), chietKhau, _maNVTextBox.Text.Trim());
+                _showingRealInvoiceCode = true;
+                _maHDTextBox.Text = maHD;
 
                 foreach (var item in _cartItems)
                 {
@@ -823,7 +837,7 @@ namespace TasohaDesktopApp.Forms.Sales
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
 
-                ClearCart();
+                ClearCart(resetInvoiceCode: false);
             }
             catch (Exception ex)
             {
@@ -831,17 +845,41 @@ namespace TasohaDesktopApp.Forms.Sales
             }
         }
 
-        private void ClearCart()
+        private void ClearCart(bool resetInvoiceCode = true)
         {
             _cartItems.Clear();
             _maNVTextBox.Clear();
             _chietKhauTextBox.Text = "0";
+            if (resetInvoiceCode)
+            {
+                _temporaryInvoiceCode = null;
+                _showingRealInvoiceCode = false;
+                _maHDTextBox.Text = "Chưa tạo";
+            }
             if (_paymentComboBox.Items.Count > 0)
             {
                 _paymentComboBox.SelectedIndex = 0;
             }
 
             RefreshCart();
+        }
+
+        private void UpdateInvoiceCodePreview()
+        {
+            if (_showingRealInvoiceCode)
+            {
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(_maNVTextBox.Text))
+            {
+                _temporaryInvoiceCode = null;
+                _maHDTextBox.Text = "Chưa tạo";
+                return;
+            }
+
+            _temporaryInvoiceCode ??= _salesService.GetNextInvoiceCodePreview();
+            _maHDTextBox.Text = _temporaryInvoiceCode;
         }
 
         private void ReselectItem(string maSP)
@@ -907,5 +945,3 @@ namespace TasohaDesktopApp.Forms.Sales
         }
     }
 }
-
-

@@ -47,6 +47,15 @@ ORDER BY TenSP;";
             return result.Rows[0]["MaHD"].ToString()!.Trim();
         }
 
+        public string GetNextInvoiceCodePreview()
+        {
+            var result = _executor.ExecuteScalar(
+                "SELECT MAX(MaHD) FROM dbo.HOADON;",
+                CommandType.Text);
+
+            return BuildNextInvoiceCode(result?.ToString()?.Trim());
+        }
+
         public void AddInvoiceDetail(string maHD, string maSP, int soLuong)
         {
             _executor.ExecuteNonQuery(
@@ -106,6 +115,31 @@ ORDER BY sp.TenSP;";
             }
 
             return Convert.ToDecimal(result);
+        }
+
+        private static string BuildNextInvoiceCode(string? currentMaxCode)
+        {
+            if (string.IsNullOrWhiteSpace(currentMaxCode))
+            {
+                return "HD00000001";
+            }
+
+            var lastDigitIndex = currentMaxCode.Length - 1;
+            while (lastDigitIndex >= 0 && char.IsDigit(currentMaxCode[lastDigitIndex]))
+            {
+                lastDigitIndex--;
+            }
+
+            var prefix = currentMaxCode.Substring(0, lastDigitIndex + 1);
+            var numberPart = currentMaxCode.Substring(lastDigitIndex + 1);
+
+            if (string.IsNullOrWhiteSpace(numberPart) || !int.TryParse(numberPart, out var currentNumber))
+            {
+                return currentMaxCode;
+            }
+
+            var nextNumber = currentNumber + 1;
+            return prefix + nextNumber.ToString($"D{numberPart.Length}");
         }
     }
 }
